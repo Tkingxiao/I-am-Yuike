@@ -1,6 +1,6 @@
 {
   "name": "i-am-yuike",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "DeepSeek Harness Yuike persona preset with a complete system prompt and trimmed skill toolchain. Supports the 0.2.2 host line and later; adapted against 0.3.0-rc.4.",
   "keywords": [
     "deepseek-harness",

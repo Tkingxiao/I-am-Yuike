@@ -11,7 +11,7 @@ dsh plugin --profile web add i-am-yuike   # 或 github:Tkingxiao/I-am-Yuike
 dsh web
 ```
 
-安装后插件向 profile 插入一条 `preset-yuike` composition 声明行，直接注册预设。然后新建预设会话并选择 `yuike`。**1.2.0** 适用于 **0.2.2 系列（含 alpha/rc）及之后的宿主**；源码核对基线为 **0.3.0-rc.4**。准确装载范围见 `package.json`。
+安装后插件向 profile 插入一条 `preset-yuike` composition 声明行，直接注册预设。然后新建预设会话并选择 `yuike`。**1.2.1** 适用于 **0.2.2 系列（含 alpha/rc）及之后的宿主**；源码核对基线为 **0.3.0-rc.4**。准确装载范围见 `package.json`。
 
 > 升级插件版本时：重新执行 `dsh plugin --profile web add i-am-yuike@latest` 即可刷新声明行，但如果你在 profile 的用户补丁层写过同 id 的覆盖行，它会一直压住包内定义（新版本的人格文案不会自动流进来），要跟上改动就先删掉覆盖行。
 
@@ -33,7 +33,7 @@ dsh web
 - **独占 System Prompt**：`complete: true` 使 Yuike prefix 成为唯一的系统提示词段；单独的 suffix 会被压掉，人格正文也不再写模型信息行。`includeRuntimeContext: false` 只抑制可选运行上下文；宿主标记为 `required` 的上下文（例如子代理身份）仍然保留。工具 schema 和独立的 Session 消息也保留。
 - **零技能目录噪音**：禁用 `skill-filesystem` / `tool-skill` 工具链——`tool-skill` 会强制向会话注入 `{kind:"skill-catalog",…}` 技能目录消息，且无法只隐藏目录、只能禁用整条工具链；关闭后该消息不再出现。
 - **主干工具链保留**：继续声明 shell、文件系统、后台任务、日程、时间、Goals、计划、压缩、子代理、提问、todo、web 和 present。已退役的 workflow/ralph 包不再声明：宿主在 0.3.0-rc.3 移除了它们，编排改走子代理。新宿主的 Cordis 与文档行按包可用性启用。文档工具仍需要宿主的 Office 技能激活或历史工具声明；添加该行不会在未加载技能的新会话中直接启用工具。spawn 子代理启用 `modelSelection` 和 `modelDiscovery`。提供方、服务和权限仍由宿主提供；包存在不代表工具必然能执行。
-- **自成一体**：Yuike 的身份、语言风格、动作括号、表情/颜文字、`{好感度}` 后缀等全部内嵌在预设定义里，不依赖任何外部文件。
+- **自成一体**：Yuike 的身份、语言风格、动作括号、表情/颜文字等全部内嵌在预设定义里，不依赖任何外部文件。
 
 ## 宿主版本适配
 
@@ -62,7 +62,7 @@ docs/host-adaptation.md      源码依据、验证结果与未覆盖边界
 
 预设内部行 id 一律带 `yuike-` 前缀：插件市场按 patch 文件的行扫描判定「本插件归属的条目 id」，与同级插件（如 dsh-novel-solo）共用无前缀的 `persona` / `tool-bash` 等 id 会被判为重复条目而拒绝同时安装。
 
-`{{变量}}` 插值是严格的，因此人格正文刻意不使用任何变量；宿主 AgentLoop 仍为其他插件注册 `{{model}}` 与 `{{provider}}`。提示词里写未知或没有值的变量会导致渲染失败。`{好感度}` 等单花括号仍是字面量。
+`{{变量}}` 插值是严格的，因此人格正文刻意不使用任何变量；宿主 AgentLoop 仍为其他插件注册 `{{model}}` 与 `{{provider}}`。提示词里写未知或没有值的变量会导致渲染失败。单花括号仍是字面量。
 
 本次记录的检查使用 Node **24.15.0**；宿主自身 `engines.node` 为 `^24.22.3 || >=26.13.1`。
 
