@@ -11,7 +11,7 @@ dsh plugin --profile web add i-am-yuike   # or github:Tkingxiao/I-am-Yuike
 dsh web
 ```
 
-The plugin inserts one `preset-yuike` composition declaration row into the profile, which registers the preset directly (nothing is written into `<dshHome>`). Then open a new preset session and pick `yuike` — the catgirl persona takes effect immediately. **This plugin requires dsh >= 0.2.1**; older hosts are no longer supported.
+The plugin inserts one `preset-yuike` composition declaration row into the profile and registers the preset directly. Open a new preset session and pick `yuike`. Version **1.2.0** supports the **0.2.2 host line, including alpha/rc builds, and later**; the source-checked baseline is **0.3.0-rc.4**. The exact admission range is in `package.json`.
 
 > On a plugin upgrade: re-run `dsh plugin --profile web add i-am-yuike@latest` to refresh the declaration row — but a same-id override row in your profile's user patch will keep shadowing the packaged definition (new persona text will not flow in), so delete it to catch up.
 
@@ -30,38 +30,51 @@ Skipping step 1 and opening with thinking on means the persona usually explodes 
 
 The prompt-side and tool-side trims match the sibling project [dsh-novel-solo](https://github.com/Tkingxiao/dsh-novel-solo).
 
-- **Persona owns the system prompt**: `complete: true` makes the assembled Yuike persona the *only* system-prompt section; `includeRuntimeContext: false` drops the per-round runtime-context snapshots (Current runtime context / DSH file policy / Approval prompts, etc.). The harness identity opener, `@`-path/exit-code rules, and background-job guidance are no longer injected — the catgirl persona leads the prompt cleanly. Tool schemas still inject normally.
+- **Persona owns the system prompt**: `complete: true` makes the Yuike prefix the only system-prompt section; a separate suffix would be suppressed, and the persona text carries no model-information line. `includeRuntimeContext: false` suppresses optional runtime contexts; contexts marked `required` by the host, including subagent identity, remain. Tool schemas and separate Session messages remain available.
 - **Zero skill-catalog noise**: disables the `skill-filesystem` / `tool-skill` toolchain. `tool-skill` always injects a `{kind:"skill-catalog",…}` skill catalog message into the session, and there is no way to hide just the catalog while keeping the tool — so the toolchain is disabled instead.
-- **Main toolchain kept**: shell (bash/pwsh), filesystem read/write/search, background jobs, schedule reminders (`schedule_create/list/update/delete`), time context, goals, plan & compaction, subagents/workflows, ask-user, todo, web fetch/search, and present all stay available — the same model-visible tool set the 0.2.1 stock `standard` preset exposes. Rows naming a package the running host does not ship are probed and dropped rather than declared blind (`tool-schedule`, `time-context`). `tool-ralph` is disabled here: this persona does not do unattended retry loops; the row is kept switched off as an explicit switch. Only the optional subagent providers (`codex` / `claude-code`) are disabled by default, as the host dictates. See the table below.
+- **Main toolchain kept**: shell, filesystem, jobs, schedules, time, goals, planning, compaction, subagents, questions, todo, web and present remain declared. The retired workflow/ralph packages are not declared: the host removed them in 0.3.0-rc.3, so orchestration goes through subagents. The current host's Cordis and document rows are included when their packages are available. Document tools still require the host's Office-skill activation or an earlier recorded tool declaration; adding the row does not enable them in a fresh skill-free session. Spawned subagents use `modelSelection` and `modelDiscovery`. The host still supplies providers, services and permissions; package presence alone does not guarantee a tool can execute.
 - **Self-contained personality**: the persona (猫娘 Yuike) drives identity, language style, action brackets, emoji/kaomoji, and the `{好感度}` suffix — all inside the preset definition, no external file needed.
 
 ## Host-version adaptation
 
-Requires **dsh >= 0.2.1**. The preset registers through one `@deepseek-ai/dsh-agent-preset` declaration row in `cordis.patch.yml` — nothing is written into `<dshHome>`; the `time-context` / `tool-schedule` / `list-agents` rows are package-availability probes and disable themselves when the package is missing. Loadability is decided by `engines.dsh` alone (the open `>=0.2.1-alpha.1` arm only promises the plugin loads).
-
-The two `0.2.2-alpha.2` contract changes (`list_agents` folded into the main entry, `modelSelectionSettings` renamed `modelSelection`) are absorbed by a subpath probe and a dual-key write — no configuration needed.
+Host compatibility is checked against `engines.dsh` by DSH's prerelease-aware gate; npm's default prerelease matching differs. The supported range, preset/Loader call chain, resource probes, prompt and client contracts, source baseline, and repeatable validation steps are documented in [Host Adaptation](docs/host-adaptation.md). The source-verified baseline is DSH **0.3.0-rc.4**; this does not imply that every admitted host release has been exercised.
 
 ## Toolchain trims
 
 | State | Rows |
 |---|---|
-| Kept | tool-bash / tool-pwsh (auto-selected by platform), tool-fs, tool-fs-search, tool-jobs, tool-schedule (probed), time-context (probed), command-goal, tool-goal, plan mode + compaction (with tool-result-pruner), subagent / subagent_fork, list-agents (probed: the `…/list-agents` subpath only exists before 0.2.2, where the main entry does not register the tool), tool-workflow, tool-ask-user, tool-todo, tool-web (fetch on, 60s search timeout), present |
-| Disabled | **tool-ralph** (a deliberate preference here — no unattended retry loop under this persona; `standard` dropped the row entirely in 0.2.1), skill-filesystem, tool-skill, tool-plugin-manager, tool-plugin-market (the last three as in the stock standard preset); codex / claude-code providers (a stock host does not install those bundles) |
+| Kept | platform-selected bash/pwsh; fs/search; jobs; goals; planning; compaction/pruner; subagent control and spawn/fork; ask-user; todo; web (fetch enabled, search timeout 60s); present |
+| Probed | time-context, tool-schedule, tool-cordis, tool-document |
+| Disabled | skill-filesystem, tool-skill, tool-plugin-manager, tool-plugin-market; codex / claude-code delegation instances |
 
-To enable a disabled row: there is no per-row switch — the preset comes wholly from the `preset-yuike` row's `config.plugins`, so remove the `disabled` flag in the packaged definition and reinstall. For the two probed rows, `disabled` is a capability expression rather than a preference: clearing it only helps if the host actually ships that package, and on a host that doesn't the row will take the whole preset down with it.
+The skill/catalog trim is a persona preference. The host removed the workflow and ralph rows, so the plugin no longer declares them — that is host-driven, not a preference change. `interrupt_agent` keeps its existing enabled default. To change a preference, edit the packaged `preset-yuike.config.plugins` definition and reinstall, or override that definition in your profile patch. Enable optional delegation providers only after installing their host bundles. Leave capability probes in place: forcing an unavailable package on can break the whole preset.
 
 ## Files & development
 
 ```
 cordis.patch.yml             the preset definition itself (an @deepseek-ai/dsh-agent-preset declaration row)
-lib/                         node/browser halves: empty placeholders keeping the entry exports valid
+lib/                        node/browser entries with no runtime effects
+tests/                      entry and host-source regression tests
+docs/host-adaptation.md      source evidence, validation and outstanding limits
 ```
 
 Develop straight from this repo: `dsh web --patch ./cordis.patch.yml`.
 
 Every row id inside the preset carries a `yuike-` prefix: the plugin market scans the patch file line-by-line to decide which entry ids a package owns, and un-prefixed ids such as `persona` / `tool-bash` shared with a sibling plugin (e.g. dsh-novel-solo) are reported as duplicate entries that refuse to install side by side.
 
-`{{variable}}` interpolation in the persona text is strict — only variables the host actually registers may be referenced. Today those are `{{model}}` and `{{provider}}`; `{{cwd}}` stopped being registered in host `0.2.1-alpha.2`, so referencing it makes every system-prompt assembly throw.
+`{{variable}}` interpolation is strict, so the persona text deliberately contains no variables; the host AgentLoop still registers `{{model}}` and `{{provider}}` for other plugins. An unknown or undefined variable in a prompt would make rendering fail. Single braces such as `{好感度}` remain literal text.
+
+The recorded checks ran on Node **24.15.0**; the host's own `engines.node` is `^24.22.3 || >=26.13.1`.
+
+```sh
+npm ci --ignore-scripts
+npm run check
+npm test
+npm run test:host -- /path/to/deepseek-harness
+npm pack --dry-run
+```
+
+The host-source tests need that checkout's `tsx` installation. Tool providers are stubbed in those focused tests; the actual Loader, preset declaration/registry, persona, prompt registry and browser module loader execute from the host source. Test-only dependencies and scripts are excluded from the published package.
 
 ## License
 

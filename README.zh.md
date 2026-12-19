@@ -11,7 +11,7 @@ dsh plugin --profile web add i-am-yuike   # 或 github:Tkingxiao/I-am-Yuike
 dsh web
 ```
 
-安装后插件向 profile 插入一条 `preset-yuike` composition 声明行，直接注册预设（不向 `<dshHome>` 写任何文件）。然后新建一个预设会话并选择 `yuike`——猫娘人格即刻生效。**本插件要求 dsh >= 0.2.1**，更老的宿主不再支持。
+安装后插件向 profile 插入一条 `preset-yuike` composition 声明行，直接注册预设。然后新建预设会话并选择 `yuike`。**1.2.0** 适用于 **0.2.2 系列（含 alpha/rc）及之后的宿主**；源码核对基线为 **0.3.0-rc.4**。准确装载范围见 `package.json`。
 
 > 升级插件版本时：重新执行 `dsh plugin --profile web add i-am-yuike@latest` 即可刷新声明行，但如果你在 profile 的用户补丁层写过同 id 的覆盖行，它会一直压住包内定义（新版本的人格文案不会自动流进来），要跟上改动就先删掉覆盖行。
 
@@ -30,38 +30,51 @@ dsh web
 
 提示词侧与工具侧的裁剪与姊妹项目 [dsh-novel-solo](https://github.com/Tkingxiao/dsh-novel-solo) 保持一致。
 
-- **独占 System Prompt**：persona 配了 `complete: true`，装配完成后成为会话里**唯一**的系统提示词段；`includeRuntimeContext: false` 压掉每轮动态上下文快照（Current runtime context / DSH file policy / Approval prompts 等）。harness 身份开场、`@`路径与退出码规则、后台任务说明都不再注入，猫娘人格稳稳独占开头；工具 schema 正常注入。
+- **独占 System Prompt**：`complete: true` 使 Yuike prefix 成为唯一的系统提示词段；单独的 suffix 会被压掉，人格正文也不再写模型信息行。`includeRuntimeContext: false` 只抑制可选运行上下文；宿主标记为 `required` 的上下文（例如子代理身份）仍然保留。工具 schema 和独立的 Session 消息也保留。
 - **零技能目录噪音**：禁用 `skill-filesystem` / `tool-skill` 工具链——`tool-skill` 会强制向会话注入 `{kind:"skill-catalog",…}` 技能目录消息，且无法只隐藏目录、只能禁用整条工具链；关闭后该消息不再出现。
-- **主干工具链保留**：shell（bash/pwsh）、文件系统读改写/检索、后台任务、提醒日程（`schedule_create/list/update/delete`）、时间上下文、Goals、计划与压缩、子代理/工作流、ask-user、todo、web 抓取/搜索、present 一律可用——模型可见工具集合与 0.2.1 出厂 standard 一致。宿主没带对应包的行不硬写：`tool-schedule`、`time-context` 先探包再决定挂不挂。`tool-ralph` 在这里是**主动关掉**的（本预设不做无人值守的反复重试），行留着、`disabled: true`，想开的人有明确开关。仅可选子代理 provider（`codex`/`claude-code`）默认禁用（依宿主而定）。取舍详见下表。
+- **主干工具链保留**：继续声明 shell、文件系统、后台任务、日程、时间、Goals、计划、压缩、子代理、提问、todo、web 和 present。已退役的 workflow/ralph 包不再声明：宿主在 0.3.0-rc.3 移除了它们，编排改走子代理。新宿主的 Cordis 与文档行按包可用性启用。文档工具仍需要宿主的 Office 技能激活或历史工具声明；添加该行不会在未加载技能的新会话中直接启用工具。spawn 子代理启用 `modelSelection` 和 `modelDiscovery`。提供方、服务和权限仍由宿主提供；包存在不代表工具必然能执行。
 - **自成一体**：Yuike 的身份、语言风格、动作括号、表情/颜文字、`{好感度}` 后缀等全部内嵌在预设定义里，不依赖任何外部文件。
 
 ## 宿主版本适配
 
-要求 **dsh >= 0.2.1**。预设由 `cordis.patch.yml` 的一条 `@deepseek-ai/dsh-agent-preset` 声明行注册，不向 `<dshHome>` 写文件；行内 `time-context` / `tool-schedule` / `list-agents` 三条按包可用性探测，探不到自动禁用。装载判定只看 `engines.dsh`（`>=0.2.1-alpha.1` 开区间只保证能装载）。
-
-`0.2.2-alpha.2` 的两处契约变化（`list_agents` 并入主入口、`modelSelectionSettings` 改名 `modelSelection`）已通过探包与双键写法兼容，无需配置。
+宿主通过带 prerelease 语义的 `engines.dsh` 检查插件兼容性；npm 默认的 prerelease 匹配规则与宿主不同。支持范围、preset/Loader 调用链、资源探测、提示词与 client 契约、源码基线和可复用验证步骤见[宿主适配手册](docs/host-adaptation.md)。已对照源码并运行入口回归的基线为 DSH **0.3.0-rc.4**；这不表示所有准入范围内的宿主版本都已实测。
 
 ## 工具链取舍
 
 | 状态 | 行 |
 |---|---|
-| 保留 | tool-bash / tool-pwsh（按平台自动取舍）、tool-fs、tool-fs-search、tool-jobs、tool-schedule（探包）、time-context（探包）、command-goal、tool-goal、plan mode + compaction（含 tool-result-pruner）、subagent / subagent_fork、list-agents（探包：`…/list-agents` 子路径只在 0.2.2 之前存在，那时主入口不注册这个工具；0.2.2 起主入口自带 `list_agents`，这行探不到就禁用，不会重复注册）、tool-workflow、tool-ask-user、tool-todo、tool-web（fetch 开、搜索超时 60s）、present |
-| 禁用 | **tool-ralph**（本预设主动关的：猫娘不做无人值守的反复重试；0.2.1 出厂 standard 已不再声明这一行）、skill-filesystem、tool-skill、tool-plugin-manager、tool-plugin-market（后四条同出厂 standard）；codex / claude-code provider（宿主默认未装对应 Bundle） |
+| 保留 | 按平台选择 bash/pwsh；fs/search；jobs；Goals；计划；压缩/pruner；子代理控制与 spawn/fork；ask-user；todo；web（fetch 开启，搜索超时 60s）；present |
+| 探测 | time-context、tool-schedule、tool-cordis、tool-document |
+| 禁用 | skill-filesystem、tool-skill、tool-plugin-manager、tool-plugin-market；codex / claude-code 委派实例 |
 
-想启用某条禁用行：预设没有逐行开关——它整份来自 `preset-yuike` 声明行的 `config.plugins`，改法是在包内定义里去掉目标行的 `disabled` 后重装。但上面标了"探包"的那两行要留神：它们的 `disabled` 是能力探测而不是偏好，宿主真带了那个包才谈得上打开，探不到还硬启用就是把整份预设一起拖下去。开 `tool-ralph` 同理——先确认宿主带着 `@deepseek-ai/dsh-tool-ralph`（0.2.1 起它归可选 Bundle `dsh-experimental-ralph-bundle`）。
+技能目录裁剪属于人格偏好；workflow/ralph 行是宿主在 0.3.0-rc.3 移除的，插件不再声明它们，这属于宿主侧变化而不是偏好调整。`interrupt_agent` 保留原来默认启用的行为。调整偏好可编辑包内 `preset-yuike.config.plugins` 后重装，或在 profile 补丁覆盖完整定义。启用额外子代理提供方前先安装对应宿主 Bundle。能力探测应继续保留：强行开启不存在的包会破坏整份预设。
 
 ## 文件与开发
 
 ```
 cordis.patch.yml             预设定义本体（@deepseek-ai/dsh-agent-preset 声明行）
-lib/                         node/浏览器半区：空占位，保留合法入口导出
+lib/                        无运行副作用的 node/浏览器入口
+tests/                      入口回归与真实宿主源码回归
+docs/host-adaptation.md      源码依据、验证结果与未覆盖边界
 ```
 
 源码仓库直接调试：`dsh web --patch ./cordis.patch.yml`。
 
 预设内部行 id 一律带 `yuike-` 前缀：插件市场按 patch 文件的行扫描判定「本插件归属的条目 id」，与同级插件（如 dsh-novel-solo）共用无前缀的 `persona` / `tool-bash` 等 id 会被判为重复条目而拒绝同时安装。
 
-人格正文里的 `{{变量}}` 插值是严格的，只能写宿主已注册的提示词变量——目前是 `{{model}}` 与 `{{provider}}`；`{{cwd}}` 从宿主 `0.2.1-alpha.2` 起不再注册，写它会让每次装配系统提示词直接抛错。
+`{{变量}}` 插值是严格的，因此人格正文刻意不使用任何变量；宿主 AgentLoop 仍为其他插件注册 `{{model}}` 与 `{{provider}}`。提示词里写未知或没有值的变量会导致渲染失败。`{好感度}` 等单花括号仍是字面量。
+
+本次记录的检查使用 Node **24.15.0**；宿主自身 `engines.node` 为 `^24.22.3 || >=26.13.1`。
+
+```sh
+npm ci --ignore-scripts
+npm run check
+npm test
+npm run test:host -- /path/to/deepseek-harness
+npm pack --dry-run
+```
+
+宿主源码测试需要目标检出的 `tsx` 安装。针对性测试中的其他工具提供方使用桩；Loader、预设声明/注册器、persona、提示词注册器及浏览器模块装载器均执行宿主真实源码。测试依赖和脚本不会进入发布包。
 
 ## 许可证
 

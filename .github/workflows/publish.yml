@@ -50,8 +50,7 @@ jobs:
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # No dependencies and no build step: lib/ and template/ are the published files,
-      # and they come straight from the tagged commit.
+      # Runtime sources and the declarative patch ship directly from the tag.
       - if: steps.npm.outputs.present == 'false'
         name: Publish to npm
         env:
