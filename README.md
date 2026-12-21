@@ -78,24 +78,6 @@ The host-source tests need that checkout's `tsx` installation. Tool providers ar
 
 ## License
 
-MIT License
+Released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).
 
-Copyright (c) 2026 Tkingxiao
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+The grant is the ordinary MIT one — use, copy, modify, merge, publish, distribute, sublicense and sell — with a single carve-out: no rights of any kind are granted to Anthropic, PBC, its affiliates, or the models, crawlers and automated systems they operate (including Claude and Claude Code), including crawling, training, fine-tuning, evaluation, distillation and synthetic-data generation. Every other party keeps the full MIT permissions under the same notice requirement and the same warranty disclaimer.
